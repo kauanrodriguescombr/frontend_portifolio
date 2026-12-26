@@ -11,6 +11,7 @@ export interface ProjectItem {
   description: string;
   techs: string[];
   image: string;
+  video?: string;
   repo?: string | null;
   access: string;
 }
@@ -20,7 +21,8 @@ const projects: ProjectItem[] = [
     title: "Fluxo Financeiro",
     description: "Sistema de controle financeiro pessoal com dashboard e gráficos.",
     techs: ["ReactJS", "HTML5", "CSS3", "Node.js", "PostgreSQL"],
-    image: "/fluxo-financeiro.png",
+    image: "/videos/fluxo-financeiro-poster.jpg",
+    video: "/videos/fluxo-financeiro.mp4",
     repo: "https://github.com/kauandevfr/fluxofinanceirofrontend",
     access: "https://fluxofinanceiro.kauanrodrigues.com.br",
   },
@@ -28,7 +30,8 @@ const projects: ProjectItem[] = [
     title: "Sistema Salve Quebrada",
     description: "Plataforma de gestão pedagógica e operacional para controle de alunos, turmas, presenças e eventos.",
     techs: ["ReactJS", "SCSS", "Node.js", "Express", "PostgreSQL"],
-    image: "/sistema-salve-quebrada.png",
+    image: "/videos/sistema-salve-quebrada-poster.jpg",
+    video: "/videos/sistema-salve-quebrada.mp4",
     repo: "https://github.com/kauandevfr/frontend_dashboard_salvequebrada",
     access: "https://sistema.salvequebrada.org/",
   },
@@ -36,7 +39,8 @@ const projects: ProjectItem[] = [
     title: "Leitor de Extratos",
     description: "Plataforma de conciliação bancária em lote para extratos PDF e OFX, com integração automática ao Google Drive e Sheets.",
     techs: ["ReactJS", "Node.js", "Express", "Google Drive", "Google Sheets"],
-    image: "/leitor-de-extratos.png",
+    image: "/videos/leitor-de-extratos-poster.jpg",
+    video: "/videos/leitor-de-extratos.mp4",
     repo: "https://github.com/kauanrodriguescombr/frontend_leitordeextratos",
     access: "https://extratos.kauanrodrigues.com.br",
   },
@@ -44,7 +48,8 @@ const projects: ProjectItem[] = [
     title: "Salve Quebrada",
     description: "Iniciativa social voltada à promoção do esporte e do desenvolvimento social na comunidade.",
     techs: ["ReactJS", "HTML5", "CSS3"],
-    image: "/salve-quebrada.avif",
+    image: "/videos/salve-quebrada-poster.jpg",
+    video: "/videos/salve-quebrada.mp4",
     repo: "https://github.com/kauandevfr/salve-quebrada",
     access: "https://www.salvequebrada.org/",
   },
@@ -52,7 +57,8 @@ const projects: ProjectItem[] = [
     title: "Portifólio",
     description: "Projeto autoral desenvolvido com apoio de inteligência artificial, com implementação e customização realizadas manualmente.",
     techs: ["ReactJS", "HTML5", "Inteligência Artificial"],
-    image: "/portifolio.avif",
+    image: "/videos/portifolio-poster.jpg",
+    video: "/videos/portifolio.mp4",
     repo: "https://github.com/kauandevfr/portifolio-v2",
     access: "https://kauanrodrigues.com.br/",
   },
@@ -68,18 +74,71 @@ const projects: ProjectItem[] = [
     title: "Métricas",
     description: "Sistema que apresenta algumas informações de homelab caseiro.",
     techs: ["HTML5", "CSS3", "JavaScript", "Inteligência Artificial"],
-    image: "/metricasservidor.avif",
+    image: "/videos/metricas-poster.jpg",
+    video: "/videos/metricas.mp4",
     access: "https://metricas.kauanrodrigues.com.br/",
   },
 ];
 
+const canPlayHoverVideo = () => {
+  if (typeof window === 'undefined') return false;
+  const fineHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return fineHover && !reducedMotion;
+};
+
 const ProjectCard = ({ project }: { project: ProjectItem }) => {
   const [shimmerKey, setShimmerKey] = useState(0);
   const [isShimmering, setIsShimmering] = useState(false);
+  const [videoMounted, setVideoMounted] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hoveringRef = useRef(false);
 
   const handleMouseEnter = () => {
     setIsShimmering(true);
     setShimmerKey((prev) => prev + 1);
+
+    if (!project.video || !canPlayHoverVideo()) return;
+    hoveringRef.current = true;
+
+    if (!videoMounted) {
+      setVideoMounted(true);
+      return;
+    }
+
+    const vid = videoRef.current;
+    if (vid) {
+      vid.currentTime = 0;
+      const playPromise = vid.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+      setVideoPlaying(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    hoveringRef.current = false;
+    setVideoPlaying(false);
+
+    const vid = videoRef.current;
+    if (vid) {
+      vid.pause();
+      vid.currentTime = 0;
+    }
+  };
+
+  const handleCanPlay = () => {
+    if (!hoveringRef.current) return;
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.currentTime = 0;
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+    setVideoPlaying(true);
   };
 
   const handleAnimationEnd = () => {
@@ -92,9 +151,10 @@ const ProjectCard = ({ project }: { project: ProjectItem }) => {
       target="_blank"
       rel="noopener noreferrer"
       onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className="card-brutalist project-card relative overflow-hidden h-[42vh] min-h-[260px] max-h-[480px] flex flex-col justify-end w-[85vw] max-w-[800px] shrink-0"
     >
-      {/* Imagem de Fundo Completa */}
+      {/* Frame inicial estático (exibido em repouso e quando o mouse sai) */}
       <img
         src={project.image}
         alt={project.title}
@@ -104,7 +164,25 @@ const ProjectCard = ({ project }: { project: ProjectItem }) => {
         className="absolute inset-0 w-full h-full object-cover"
       />
 
-      {/* Gradiente de Escurecimento por Cima da Imagem */}
+      {/* Vídeo montado sob demanda apenas após o primeiro hover */}
+      {videoMounted && project.video && (
+        <video
+          ref={videoRef}
+          src={project.video}
+          poster={project.image}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          onCanPlay={handleCanPlay}
+          aria-hidden="true"
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 pointer-events-none ${
+            videoPlaying ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+
+      {/* Gradiente de Escurecimento por Cima da Mídia */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
       {/* Faixa de Luz Shimmer: montada apenas durante o ciclo, evitando qualquer vazamento em repouso e reiniciando na hora */}
