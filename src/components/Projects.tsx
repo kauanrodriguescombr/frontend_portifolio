@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ScrollReveal from './ScrollReveal';
@@ -80,13 +80,6 @@ const projects: ProjectItem[] = [
   },
 ];
 
-const canPlayHoverVideo = () => {
-  if (typeof window === 'undefined') return false;
-  const fineHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return fineHover && !reducedMotion;
-};
-
 const ProjectCard = ({ project }: { project: ProjectItem }) => {
   const [shimmerKey, setShimmerKey] = useState(0);
   const [isShimmering, setIsShimmering] = useState(false);
@@ -95,11 +88,30 @@ const ProjectCard = ({ project }: { project: ProjectItem }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hoveringRef = useRef(false);
 
-  const handleMouseEnter = () => {
+  const startPlayback = (vid: HTMLVideoElement, resetToStart: boolean) => {
+    vid.muted = true;
+    if (resetToStart && vid.currentTime !== 0) {
+      vid.currentTime = 0;
+    }
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    if (!videoMounted || !hoveringRef.current) return;
+    const vid = videoRef.current;
+    if (vid && vid.paused) {
+      startPlayback(vid, false);
+    }
+  }, [videoMounted]);
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLAnchorElement>) => {
     setIsShimmering(true);
     setShimmerKey((prev) => prev + 1);
 
-    if (!project.video || !canPlayHoverVideo()) return;
+    if (!project.video || e.pointerType === 'touch') return;
     hoveringRef.current = true;
 
     if (!videoMounted) {
@@ -109,36 +121,35 @@ const ProjectCard = ({ project }: { project: ProjectItem }) => {
 
     const vid = videoRef.current;
     if (vid) {
-      vid.currentTime = 0;
-      const playPromise = vid.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
-      }
-      setVideoPlaying(true);
+      startPlayback(vid, true);
     }
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     hoveringRef.current = false;
     setVideoPlaying(false);
 
     const vid = videoRef.current;
     if (vid) {
       vid.pause();
-      vid.currentTime = 0;
+      if (vid.currentTime !== 0) {
+        vid.currentTime = 0;
+      }
     }
   };
 
   const handleCanPlay = () => {
     if (!hoveringRef.current) return;
     const vid = videoRef.current;
-    if (!vid) return;
-    vid.currentTime = 0;
-    const playPromise = vid.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {});
+    if (vid && vid.paused) {
+      startPlayback(vid, false);
     }
-    setVideoPlaying(true);
+  };
+
+  const handlePlaying = () => {
+    if (hoveringRef.current) {
+      setVideoPlaying(true);
+    }
   };
 
   const handleAnimationEnd = () => {
@@ -150,8 +161,8 @@ const ProjectCard = ({ project }: { project: ProjectItem }) => {
       href={project.access}
       target="_blank"
       rel="noopener noreferrer"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
       className="card-brutalist project-card relative overflow-hidden h-[42vh] min-h-[260px] max-h-[480px] flex flex-col justify-end w-[85vw] max-w-[800px] shrink-0"
     >
       {/* Frame inicial estático (exibido em repouso e quando o mouse sai) */}
@@ -175,6 +186,7 @@ const ProjectCard = ({ project }: { project: ProjectItem }) => {
           playsInline
           preload="auto"
           onCanPlay={handleCanPlay}
+          onPlaying={handlePlaying}
           aria-hidden="true"
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 pointer-events-none ${
             videoPlaying ? 'opacity-100' : 'opacity-0'
