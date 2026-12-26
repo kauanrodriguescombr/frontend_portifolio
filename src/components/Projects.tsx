@@ -17,14 +17,6 @@ export interface ProjectItem {
 
 const projects: ProjectItem[] = [
   {
-    title: "Leitor de Extratos",
-    description: "Plataforma de conciliação bancária em lote para extratos PDF e OFX, com integração automática ao Google Drive e Sheets.",
-    techs: ["ReactJS", "Node.js", "Express", "Google Drive", "Google Sheets"],
-    image: "/leitor-de-extratos.png",
-    repo: "https://github.com/kauanrodriguescombr/frontend_leitordeextratos",
-    access: "https://extratos.kauanrodrigues.com.br",
-  },
-  {
     title: "Fluxo Financeiro",
     description: "Sistema de controle financeiro pessoal com dashboard e gráficos.",
     techs: ["ReactJS", "HTML5", "CSS3", "Node.js", "PostgreSQL"],
@@ -39,6 +31,14 @@ const projects: ProjectItem[] = [
     image: "/sistema-salve-quebrada.avif",
     repo: "https://github.com/kauandevfr/frontend_dashboard_salvequebrada",
     access: "https://sistema.salvequebrada.org/",
+  },
+  {
+    title: "Leitor de Extratos",
+    description: "Plataforma de conciliação bancária em lote para extratos PDF e OFX, com integração automática ao Google Drive e Sheets.",
+    techs: ["ReactJS", "Node.js", "Express", "Google Drive", "Google Sheets"],
+    image: "/leitor-de-extratos.png",
+    repo: "https://github.com/kauanrodriguescombr/frontend_leitordeextratos",
+    access: "https://extratos.kauanrodrigues.com.br",
   },
   {
     title: "Salve Quebrada",
